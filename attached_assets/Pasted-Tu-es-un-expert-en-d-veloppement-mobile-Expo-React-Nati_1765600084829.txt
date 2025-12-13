@@ -1,0 +1,195 @@
+Tu es un expert en développement mobile (Expo, React Native, TypeScript) et en conception d’API backend pour des plateformes de réservation de voyages.
+
+Ta mission est de concevoir et décrire un projet complet pour une application mobile de réservation de voyages spécialisés Umrah, Hajj et voyages organisés au départ de la Tunisie, du Maroc et de la France vers La Mecque et d’autres destinations.
+
+
+Objectif de la réponse attendue :
+
+Produire :
+
+
+Un scaffold de projet Expo + TypeScript (structure de dossiers, principaux écrans, navigation, exemples de composants et de stores d’état)
+Une démo fonctionnelle minimale de flux UI :
+Recherche →
+Détails d’un package →
+Assistant de réservation (étapes) →
+Mock de paiement / écran de confirmation
+Une spécification d’API backend concise (endpoints REST ou GraphQL, schémas de données, exemples de requêtes/réponses JSON)
+Une liste d’intégrations tierces nécessaires (paiement, email/SMS, cartes, analytics, notifications, etc.)
+Un README avec les instructions de lancement (dev) et de build (production).
+
+
+1. Plateformes & stack technique
+
+Mobile : Expo (workflow géré), React Native, TypeScript
+Navigation : React Navigation (stack + bottom tabs ou autre structure adaptée)
+Gestion d’état : Redux Toolkit, Context API ou Zustand (justifier le choix)
+Cache hors ligne : redux-persist ou AsyncStorage / équivalent
+Backend : conception d’une API REST ou GraphQL (à préciser), sans implémentation complète, mais avec :
+Modèles principaux
+Endpoints
+Exemple de payloads JSON
+CI/CD : brève description de la mise en place recommandée (Expo EAS, GitHub Actions, etc.)
+
+
+2. Localisation & langues
+
+Langues supportées : arabe (RTL), français, anglais
+Fonctionnalités :
+Sélecteur de langue dans l’app
+Détection automatique de la locale du device
+Gestion du RTL (mise en page, direction du texte)
+Proposer une structure d’internationalisation (par ex. i18next ou autre) et quelques exemples de fichiers de traduction.
+
+
+3. Authentification & profils
+
+Méthodes d’authentification :
+Email / téléphone
+OAuth : Google, Apple (décrire le flow)
+Profil utilisateur :
+Informations personnelles
+Documents : passeport, visa (métadonnées + stockage sécurisé, pas besoin d’implémentation réelle de storage)
+Tag pour chef de groupe (group leader) avec permissions supplémentaires éventuelles
+Gestion de sessions, rafraîchissement de token, sécurité de base côté client (sans entrer dans des détails d’implémentation backend avancés).
+
+
+4. Recherche & découverte
+
+Mettre en place les écrans et la logique (mock) pour :
+
+
+Filtres de recherche :
+Pays / aéroport de départ (Tunisie, Maroc, France + aéroports)
+Destination (La Mecque, Médine, autres villes)
+Plage de dates
+Prix
+Type de package : Umrah, Hajj, Tour
+Taille de groupe
+Résultats :
+Liste de packages (carte simple avec image, titre, prix, dates, étiquette Umrah/Hajj/Tour)
+Page de détails d’un package :
+Photos
+Itinéraire
+Liste “inclus / non inclus”
+Avis et notes (mock de données)
+
+
+5. Flux de réservation (booking flow)
+
+Concevoir un assistant à étapes (wizard) avec écrans successifs :
+
+
+Sélection du package ou création d’un tour personnalisé
+Choix de la date / des options de vol
+Support multi-compagnies (au moins au niveau du modèle et de la UI)
+Ajout des voyageurs :
+Informations : nom, numéro de passeport, date de naissance, nationalité, etc.
+Préférences de chambre (partage, type de chambre…)
+Choix des extras :
+Traitement de visa
+Assurance
+Transfert privé
+Visites guidées
+Attribution des sièges / chambres (si applicable, même sous forme de mock simple)
+Récapitulatif :
+Détail du prix
+Codes promo / réduction (saisie + application mock)
+Paiement :
+Paiement par carte
+Portefeuille / wallet
+Virement bancaire (processus explicatif, pas de traitement réel)
+→ Utiliser un mock de paiement (aucune intégration réelle, mais structures prévues pour l’intégration future)
+Confirmation :
+Écran de confirmation
+Itinéraire téléchargeable (mock de génération de PDF)
+E-vouchers (référence, QR-code ou code alphanumérique mock)
+
+
+6. Panel admin / agent (côté backend + vues minimales)
+
+Décrire (et esquisser côté mobile ou web si nécessaire) un panel de gestion pour administrateurs et agents :
+
+
+Gestion des packages (CRUD)
+Planification des départs (dates, quotas, vols associés)
+Assignation de vols aux groupes / réservations
+Upload de documents pour les pèlerins (e-visa, billets, vouchers)
+Génération / export de listes passagers (CSV)
+Gestion des remboursements (logiciel : changements de statut + notes)
+Messaging :
+Communication avec les clients (par ex. via chat in-app, emails, SMS)
+
+
+7. Conformité, UX et fonctionnalités spécifiques
+
+Conformité & légalité :
+Notes sur la conformité RGPD et la protection des données
+Stockage sécurisé des documents sensibles (au niveau conceptuel)
+Expérience utilisateur :
+Conversion de devises (modèle + mock d’intégration API taux de change)
+Validation des champs :
+Passeports
+Numéros d’identification nationale (format générique configurable)
+Informations religieuses pertinentes :
+Option d’afficher les horaires de prière et éventuellement quelques rappels / checklists Umrah/Hajj
+Design :
+Simple, respectueux, accessible
+Support des fonctionnalités d’accessibilité (taille de police, contraste, etc.)
+Politique d’annulation :
+Présentation claire dans l’UI (écran ou section dédiée)
+
+
+8. Notifications & support
+
+Notifications push :
+Updates de réservation
+Rappels importants (documents, paiement, départ, checklists)
+Support client :
+Chat in-app (mock d’interface et de flux)
+Section FAQ (structure + quelques exemples de questions/réponses)
+
+
+9. Délivrables détaillés
+
+Dans ta réponse, fournis :
+
+
+Structure de projet Expo/TypeScript :
+Arborescence de dossiers
+Fichiers principaux
+Exemple d’implémentation pour :
+Navigation
+Écran de recherche
+Écran détails package
+Assistant de réservation (au moins les composants de base)
+Écran de paiement mock
+Extraits de code (TypeScript/React Native) pour illustrer :
+Un ou deux écrans clés
+Le store d’état (Redux/Context/Zustand)
+Un hook pour la localisation (i18n)
+Spécification API :
+Liste des principaux endpoints (ou schéma GraphQL) pour :
+Authentification
+Packages
+Réservations
+Utilisateurs / profils
+Notifications / webhooks éventuels
+Pour chaque endpoint :
+Méthode
+URL
+Paramètres
+Body request (exemple JSON)
+Réponse (exemple JSON)
+Modèles de données pour :
+Package
+Vol
+Réservation
+Voyageur
+Utilisateur
+Liste d’intégrations tierces recommandées :
+Paiement (p.ex. Stripe, PayPal, autre)
+SMS / Email (p.ex. Twilio, SendGrid, etc.)
+Maps / géolocalisation (p.ex. Google Maps, Mapbox)
+Notifications push (Expo Notifications, Firebase)
+Analytics / crash reporting
