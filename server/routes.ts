@@ -11,40 +11,105 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/auth/register", async (req, res) => {
     try {
       const { email, password, fullName, phone, nationality } = req.body;
-      
-      const existingUser = await storage.getUserByEmail(email);
-      if (existingUser) {
-        return res.status(400).json({ error: "Email already registered" });
-      }
-      
-      const user = await storage.createUser({
+      console.log("[API] Register request:", {
         email,
-        password: hashPassword(password),
+        hasPassword: !!password,
         fullName,
         phone,
-        nationality,
       });
-      
+
+      // Validate required fields
+      if (!email || !password || !fullName) {
+        console.error(
+          "[API] Register validation failed: missing required fields"
+        );
+        return res
+          .status(400)
+          .json({ error: "Email, password, and full name are required" });
+      }
+
+      // Validate email format
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(email)) {
+        return res.status(400).json({ error: "Invalid email format" });
+      }
+
+      // Validate password length
+      if (password.length < 6) {
+        return res
+          .status(400)
+          .json({ error: "Password must be at least 6 characters long" });
+      }
+
+      const existingUser = await storage.getUserByEmail(email);
+      if (existingUser) {
+        console.error("[API] Register failed: email already exists");
+        return res.status(400).json({ error: "Email already registered" });
+      }
+
+      console.log("[API] Creating user in database...");
+      const user = await storage.createUser({
+        email: email.toLowerCase().trim(),
+        password: hashPassword(password),
+        fullName: fullName.trim(),
+        phone: phone?.trim(),
+        nationality: nationality?.trim(),
+      });
+
+      console.log("[API] User created successfully:", user.id);
       const { password: _, ...userWithoutPassword } = user;
-      res.json({ user: userWithoutPassword });
-    } catch (error) {
-      res.status(500).json({ error: "Failed to create user" });
+      res.status(201).json({ user: userWithoutPassword });
+    } catch (error: any) {
+      console.error("[API] Register error:", error);
+      const statusCode = error.code === "23505" ? 400 : 500; // PostgreSQL unique violation
+      res.status(statusCode).json({
+        error: error.message || "Failed to create user",
+        details:
+          process.env.NODE_ENV === "development" ? error.stack : undefined,
+      });
     }
   });
 
   app.post("/api/auth/login", async (req, res) => {
     try {
       const { email, password } = req.body;
-      
-      const user = await storage.getUserByEmail(email);
-      if (!user || user.password !== hashPassword(password)) {
-        return res.status(401).json({ error: "Invalid credentials" });
+      console.log("[API] Login request:", { email, hasPassword: !!password });
+
+      // Validate required fields
+      if (!email || !password) {
+        console.error(
+          "[API] Login validation failed: missing email or password"
+        );
+        return res
+          .status(400)
+          .json({ error: "Email and password are required" });
       }
-      
+
+      // Normalize email (lowercase, trim)
+      const normalizedEmail = email.toLowerCase().trim();
+
+      const user = await storage.getUserByEmail(normalizedEmail);
+      if (!user) {
+        console.error("[API] Login failed: user not found");
+        return res.status(401).json({ error: "Invalid email or password" });
+      }
+
+      const hashedPassword = hashPassword(password);
+      if (user.password !== hashedPassword) {
+        console.error("[API] Login failed: password mismatch");
+        return res.status(401).json({ error: "Invalid email or password" });
+      }
+
+      console.log("[API] Login successful for user:", user.id);
       const { password: _, ...userWithoutPassword } = user;
       res.json({ user: userWithoutPassword });
-    } catch (error) {
-      res.status(500).json({ error: "Login failed" });
+    } catch (error: any) {
+      console.error("[API] Login error:", error);
+      res.status(500).json({
+        error: error.message || "Login failed",
+        details:
+          process.env.NODE_ENV === "development" ? error.stack : undefined,
+      });
     }
   });
 
@@ -77,7 +142,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/packages", async (req, res) => {
     try {
       const { type } = req.query;
-      const pkgs = type 
+      const pkgs = type
         ? await storage.getPackagesByType(type as string)
         : await storage.getPackages();
       res.json(pkgs);

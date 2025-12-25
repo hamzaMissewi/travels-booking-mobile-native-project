@@ -1,8 +1,11 @@
 import express from "express";
 import type { Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
+import { testConnection } from "./db";
 import * as fs from "fs";
 import * as path from "path";
+import cors from "cors";
+import authRoutes from "./routes/auth";
 
 const app = express();
 const log = console.log;
@@ -17,6 +20,7 @@ function setupCors(app: express.Application) {
   app.use((req, res, next) => {
     const origins = new Set<string>();
 
+    // Add Replit domains
     if (process.env.REPLIT_DEV_DOMAIN) {
       origins.add(`https://${process.env.REPLIT_DEV_DOMAIN}`);
     }
@@ -27,16 +31,49 @@ function setupCors(app: express.Application) {
       });
     }
 
-    const origin = req.header("origin");
+    // Allow localhost for development
+    origins.add("http://localhost:5000");
+    origins.add("http://localhost:8082");
+    origins.add("http://127.0.0.1:5000");
+    origins.add("http://127.0.0.1:8082");
 
-    if (origin && origins.has(origin)) {
-      res.header("Access-Control-Allow-Origin", origin);
+    const origin = req.header("origin");
+    const isApiRoute = req.path.startsWith("/api");
+
+    // For API routes, allow requests from known origins or mobile apps (no origin)
+    if (isApiRoute) {
+      if (origin && origins.has(origin)) {
+        res.header("Access-Control-Allow-Origin", origin);
+      } else if (!origin) {
+        // Mobile apps often don't send origin header, allow them
+        res.header("Access-Control-Allow-Origin", "*");
+      } else {
+        // For other origins in development, allow them
+        if (process.env.NODE_ENV === "development") {
+          res.header("Access-Control-Allow-Origin", origin);
+        }
+      }
+
       res.header(
         "Access-Control-Allow-Methods",
-        "GET, POST, PUT, DELETE, OPTIONS",
+        "GET, POST, PUT, PATCH, DELETE, OPTIONS"
       );
-      res.header("Access-Control-Allow-Headers", "Content-Type");
+      res.header(
+        "Access-Control-Allow-Headers",
+        "Content-Type, Authorization, X-Requested-With"
+      );
       res.header("Access-Control-Allow-Credentials", "true");
+    } else {
+      // For non-API routes, use stricter CORS
+      if (origin && origins.has(origin)) {
+        res.header("Access-Control-Allow-Origin", origin);
+        res.header(
+          "Access-Control-Allow-Methods",
+          "GET, POST, PUT, DELETE, OPTIONS"
+        );
+        res.header("Access-Control-Allow-Headers", "Content-Type");
+        res.header("Access-Control-Allow-Credentials", "true");
+      }
     }
 
     if (req.method === "OPTIONS") {
@@ -53,7 +90,7 @@ function setupBodyParsing(app: express.Application) {
       verify: (req, _res, buf) => {
         req.rawBody = buf;
       },
-    }),
+    })
   );
 
   app.use(express.urlencoded({ extended: false }));
@@ -108,7 +145,7 @@ function serveExpoManifest(platform: string, res: Response) {
     process.cwd(),
     "static-build",
     platform,
-    "manifest.json",
+    "manifest.json"
   );
 
   if (!fs.existsSync(manifestPath)) {
@@ -160,7 +197,7 @@ function configureExpoAndLanding(app: express.Application) {
     process.cwd(),
     "server",
     "templates",
-    "landing-page.html",
+    "landing-page.html"
   );
   const landingPageTemplate = fs.readFileSync(templatePath, "utf-8");
   const appName = getAppName();
@@ -217,25 +254,46 @@ function setupErrorHandler(app: express.Application) {
 }
 
 (async () => {
-  setupCors(app);
-  setupBodyParsing(app);
-  setupRequestLogging(app);
+  try {
+    // Test database connection first
+    await testConnection();
 
-  configureExpoAndLanding(app);
+    app.use(cors());
+    app.use(express.json());
 
-  const server = await registerRoutes(app);
+    // Routes
+    app.use("/api/auth", authRoutes);
+    // Health check
+    app.get("/health", (req, res) => {
+      res.status(200).json({ status: "ok" });
+    });
+    // API
+    // app.use("/api", apiRoutes);
 
-  setupErrorHandler(app);
+    setupCors(app);
+    setupBodyParsing(app);
+    setupRequestLogging(app);
 
-  const port = parseInt(process.env.PORT || "5000", 10);
-  server.listen(
-    {
-      port,
-      host: "0.0.0.0",
-      reusePort: true,
-    },
-    () => {
-      log(`express server serving on port ${port}`);
-    },
-  );
+    configureExpoAndLanding(app);
+
+    const server = await registerRoutes(app);
+
+    setupErrorHandler(app);
+
+    const port = parseInt(process.env.PORT || "5000", 10);
+    server.listen(
+      {
+        port,
+        host: "0.0.0.0",
+        reusePort: true,
+      },
+      () => {
+        log(`express server serving on port ${port}`);
+        log(`API endpoints available at http://0.0.0.0:${port}/api`);
+      }
+    );
+  } catch (error) {
+    console.error("Failed to start server:", error);
+    process.exit(1);
+  }
 })();

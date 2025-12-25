@@ -41,3 +41,20 @@ app-example
 # generated native folders
 /ios
 /android
+
+/generated/prisma
+
+
+.cursor
+
+client/scripts/
+
+**/*ignore*/
+**/*.md
+**/*.js
+
+attached_assets
+.local/
+
+md/
+
